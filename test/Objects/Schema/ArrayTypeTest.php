@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test\Objects\Schema;
 
 use FlixTech\AvroSerializer\Objects\Schema;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Schema::class)]
+#[CoversClass(Schema\ArrayType::class)]
+#[CoversClass(Schema\ComplexType::class)]
 class ArrayTypeTest extends TestCase
 {
-    #[Test]
-    public function it_should_serialize_array_types(): void
+    public function testItShouldSerializeArrayTypes(): void
     {
         $serializedArray = Schema::array()
             ->items(Schema::string())
@@ -27,8 +29,7 @@ class ArrayTypeTest extends TestCase
         $this->assertEquals($expectedArray, $serializedArray);
     }
 
-    #[Test]
-    public function it_should_parse_array_types(): void
+    public function testItShouldParseArrayTypes(): void
     {
         $parsedSchema = Schema::array()
             ->items(Schema::string())

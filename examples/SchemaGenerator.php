@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Examples;
 
+use Assert\Assertion;
 use Dotenv\Dotenv;
 use FlixTech\AvroSerializer\Integrations\Symfony\Serializer\AvroSerDeEncoder;
 use FlixTech\AvroSerializer\Objects\DefaultRecordSerializerFactory;
 use FlixTech\AvroSerializer\Objects\DefaultSchemaGeneratorFactory;
+use FlixTech\AvroSerializer\Objects\Schema\Generation\Annotations as SerDe;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Serializer\Normalizer\PropertyNormalizer;
 use Symfony\Component\Serializer\Serializer;
-use FlixTech\AvroSerializer\Objects\Schema\Generation\Annotations as SerDe;
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -21,25 +22,23 @@ $dotEnv->required('SCHEMA_REGISTRY_HOST')->notEmpty();
 
 /**
  * @SerDe\AvroType("record")
+ *
  * @SerDe\AvroName("user")
  */
 class WriterUser
 {
     /**
      * @SerDe\AvroType("string")
-     * @var string
      */
     private string $firstName;
 
     /**
      * @SerDe\AvroType("string")
-     * @var string
      */
     private string $lastName;
 
     /**
      * @SerDe\AvroType("int")
-     * @var int
      */
     private int $age;
 
@@ -68,19 +67,18 @@ class WriterUser
 
 /**
  * @SerDe\AvroType("record")
+ *
  * @SerDe\AvroName("user")
  */
 class ReaderUser
 {
     /**
      * @SerDe\AvroType("string")
-     * @var string
      */
     private string $firstName;
 
     /**
      * @SerDe\AvroType("int")
-     * @var int
      */
     private int $age;
 
@@ -101,7 +99,9 @@ class ReaderUser
     }
 }
 
-$recordSerializer = DefaultRecordSerializerFactory::get(getenv('SCHEMA_REGISTRY_HOST'));
+$schemaRegistryHost = getenv('SCHEMA_REGISTRY_HOST');
+Assertion::string($schemaRegistryHost);
+$recordSerializer = DefaultRecordSerializerFactory::get($schemaRegistryHost);
 $schemaGenerator = DefaultSchemaGeneratorFactory::get();
 
 $user = new WriterUser('Francisco', 'Rodrigues', 42);
@@ -120,13 +120,12 @@ $serialized = $symfonySerializer->serialize(
     [
         AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => 'users-value',
         AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => $schemaGenerator->generate(WriterUser::class)->parse(),
-    ]
+    ],
 );
 
 echo "Confluent Avro wire format serialized binary as hex:\n";
 echo bin2hex($serialized) . "\n\n";
 
-/** @var ReaderUser $deserializedUser */
 $deserializedUser = $symfonySerializer->deserialize($serialized, ReaderUser::class, AvroSerDeEncoder::FORMAT_AVRO, [
     AvroSerDeEncoder::CONTEXT_DECODE_READERS_SCHEMA => $schemaGenerator->generate(ReaderUser::class)->parse(),
 ]);
@@ -136,10 +135,10 @@ echo \var_export($deserializedUser, true) . "\n";
 
 Assert::assertEquals(
     $user->getFirstName(),
-    $deserializedUser->getFirstName()
+    $deserializedUser->getFirstName(),
 );
 
 Assert::assertEquals(
     $user->getAge(),
-    $deserializedUser->getAge()
+    $deserializedUser->getAge(),
 );

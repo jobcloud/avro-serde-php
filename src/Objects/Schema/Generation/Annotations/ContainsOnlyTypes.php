@@ -10,7 +10,7 @@ use FlixTech\AvroSerializer\Objects\Schema\Generation\SchemaAttributes;
 trait ContainsOnlyTypes
 {
     /**
-     * @phpstan-var string|AvroType|array<string|AvroType>
+     * @psalm-var string|AvroType|array<string|AvroType>
      */
     public string|array|AvroType $value;
 
@@ -23,7 +23,7 @@ trait ContainsOnlyTypes
             return [$this->valueToType($this->value)];
         }
 
-        return \array_map([$this, 'valueToType'], $this->value);
+        return \array_map($this->valueToType(...), $this->value);
     }
 
     public function attributes(): SchemaAttributes
@@ -31,10 +31,7 @@ trait ContainsOnlyTypes
         return new SchemaAttributes(...$this->value());
     }
 
-    /**
-     * @param string|AvroType $value
-     */
-    private function valueToType($value): AvroType
+    private function valueToType(string|AvroType $value): AvroType
     {
         if ($value instanceof AvroType) {
             return $value;

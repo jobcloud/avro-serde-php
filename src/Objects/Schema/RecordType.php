@@ -27,7 +27,7 @@ class RecordType extends ComplexType
 
     public function namespace(string $namespace): self
     {
-        return $this->attribute(AttributeName::NAMESPACE, $namespace);
+        return $this->attribute(AttributeName::SCHEMA_NAMESPACE, $namespace);
     }
 
     public function doc(string $doc): self
@@ -58,9 +58,7 @@ class RecordType extends ComplexType
     {
         $record = parent::serialize();
 
-        $record[AttributeName::FIELDS] = \array_map(function (Field $field) {
-            return $field->serialize();
-        }, $this->fields);
+        $record[AttributeName::FIELDS] = \array_map(static fn(Field $field) => $field->serialize(), $this->fields);
 
         return $record;
     }

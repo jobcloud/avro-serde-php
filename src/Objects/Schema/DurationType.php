@@ -22,7 +22,7 @@ class DurationType extends LogicalType
 
     public function namespace(string $namespace): self
     {
-        return $this->attribute(AttributeName::NAMESPACE, $namespace);
+        return $this->attribute(AttributeName::SCHEMA_NAMESPACE, $namespace);
     }
 
     public function aliases(string $alias, string ...$aliases): self

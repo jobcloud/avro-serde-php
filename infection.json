@@ -1,0 +1,25 @@
+{
+    "timeout": 10,
+    "source": {
+        "directories": [
+            "src",
+            "integrations"
+        ]
+    },
+    "logs": {
+        "text": "build/logs/infection/infection.log",
+        "summary": "build/logs/infection/summary.log"
+    },
+    "mutators": {
+        "@default": true,
+        "MethodCallRemoval": {
+            "ignoreSourceCodeByRegex": [
+                "Assertion::isCallable\\(\\$(schemaIdGetter|avroBinaryGetter)\\);"
+            ]
+        }
+    },
+    "phpUnit": {
+        "customPath": "vendor/bin/phpunit"
+    },
+    "testFrameworkOptions": "--exclude-group=integration"
+}

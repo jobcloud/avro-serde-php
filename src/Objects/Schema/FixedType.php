@@ -13,7 +13,7 @@ class FixedType extends ComplexType
 
     public function namespace(string $namespace): self
     {
-        return $this->attribute(AttributeName::NAMESPACE, $namespace);
+        return $this->attribute(AttributeName::SCHEMA_NAMESPACE, $namespace);
     }
 
     public function name(string $name): self

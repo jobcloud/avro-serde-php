@@ -17,7 +17,7 @@ class AvroNamespace implements SchemaAttribute
 
     public function name(): string
     {
-        return AttributeName::NAMESPACE;
+        return AttributeName::SCHEMA_NAMESPACE;
     }
 
     public function value(): string

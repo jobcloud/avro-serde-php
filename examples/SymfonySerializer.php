@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Examples;
 
+use Assert\Assertion;
+use AvroSchema;
 use Dotenv\Dotenv;
 use FlixTech\AvroSerializer\Integrations\Symfony\Serializer\AvroSerDeEncoder;
 use FlixTech\AvroSerializer\Objects\DefaultRecordSerializerFactory;
@@ -11,6 +13,7 @@ use FlixTech\AvroSerializer\Objects\SchemaResolvers\CallableResolver;
 use PHPUnit\Framework\Assert;
 use Symfony\Component\Serializer\Normalizer\GetSetMethodNormalizer;
 use Symfony\Component\Serializer\Serializer;
+
 use function Widmogrod\Functional\constt;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -21,10 +24,8 @@ $dotEnv->required('SCHEMA_REGISTRY_HOST')->notEmpty();
 
 class User
 {
-    /** @var string */
     private string $name;
 
-    /** @var int */
     private int $age;
 
     public function __construct(string $name, int $age)
@@ -54,7 +55,9 @@ class User
     }
 }
 
-$recordSerializer = DefaultRecordSerializerFactory::get(getenv('SCHEMA_REGISTRY_HOST'));
+$schemaRegistryHost = getenv('SCHEMA_REGISTRY_HOST');
+Assertion::string($schemaRegistryHost);
+$recordSerializer = DefaultRecordSerializerFactory::get($schemaRegistryHost);
 
 $avroSchema = '{
   "type": "record",
@@ -73,7 +76,7 @@ $user = new User('Thomas', 38);
 echo "User object to be serialized:\n";
 echo \var_export($user, true) . "\n\n";
 
-$schemaResolver = new CallableResolver(constt(\AvroSchema::parse($avroSchema)));
+$schemaResolver = new CallableResolver(constt(AvroSchema::parse($avroSchema)));
 
 $normalizer = new GetSetMethodNormalizer();
 $encoder = new AvroSerDeEncoder($recordSerializer);
@@ -86,7 +89,7 @@ $serialized = $symfonySerializer->serialize(
     [
         AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => 'users-value',
         AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => $schemaResolver->valueSchemaFor($user),
-    ]
+    ],
 );
 
 echo "Confluent Avro wire format serialized binary as hex:\n";

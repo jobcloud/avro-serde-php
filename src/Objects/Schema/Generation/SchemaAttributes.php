@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Objects\Schema\Generation;
 
+use Assert\Assertion;
+use Countable;
 use FlixTech\AvroSerializer\Objects\Schema\AttributeName;
 
-class SchemaAttributes implements \Countable
+class SchemaAttributes implements Countable
 {
     /**
      * @var array<string, array<SchemaAttribute>>
@@ -30,12 +32,16 @@ class SchemaAttributes implements \Countable
      */
     public function types(): array
     {
-        return \array_map(static function (SchemaAttribute $schemaAttribute) {
-            return new Type(
-                $schemaAttribute->value(),
-                $schemaAttribute->attributes(),
-            );
-        }, $this->attributes[AttributeName::TYPE] ?? []);
+        return \array_map(
+            static function (SchemaAttribute $schemaAttribute): Type {
+                /** @var mixed $typeName */
+                $typeName = $schemaAttribute->value();
+                Assertion::string($typeName);
+
+                return new Type($typeName, $schemaAttribute->attributes());
+            },
+            $this->attributes[AttributeName::TYPE] ?? [],
+        );
     }
 
     /**

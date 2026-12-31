@@ -5,16 +5,31 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test\Objects\Schema;
 
 use FlixTech\AvroSerializer\Objects\Schema;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Schema::class)]
+#[CoversClass(Schema\ComplexType::class)]
+#[CoversClass(Schema\DurationType::class)]
+#[CoversClass(Schema\LogicalType::class)]
+#[CoversClass(Schema\NamedType::class)]
+#[CoversClass(Schema\DateType::class)]
+#[CoversClass(Schema\LocalTimestampMicros::class)]
+#[CoversClass(Schema\LocalTimestampMillisType::class)]
+#[CoversClass(Schema\TimeMicrosType::class)]
+#[CoversClass(Schema\TimeMillisType::class)]
+#[CoversClass(Schema\TimestampMicrosType::class)]
+#[CoversClass(Schema\TimestampMillisType::class)]
+#[CoversClass(Schema\UuidType::class)]
 class LogicalTypeTest extends TestCase
 {
-    #[Test]
     #[DataProvider('provideLogicalTypes')]
-    public function it_should_serialize_simple_logical_types(callable $factory, string $expectedAnnotatedType, string $expectedLogicalType): void
-    {
+    public function testItShouldSerializeSimpleLogicalTypes(
+        callable $factory,
+        string $expectedAnnotatedType,
+        string $expectedLogicalType,
+    ): void {
         $expectedSchema = [
             'type' => $expectedAnnotatedType,
             'logicalType' => $expectedLogicalType,
@@ -23,17 +38,18 @@ class LogicalTypeTest extends TestCase
         $this->assertEquals($expectedSchema, $factory()->serialize());
     }
 
-    #[Test]
     #[DataProvider('provideLogicalTypes')]
-    public function it_should_parse_simple_logical_types(callable $factory, string $expectedType, string $expectedLogicalType): void
-    {
+    public function testItShouldParseSimpleLogicalTypes(
+        callable $factory,
+        string $expectedType,
+        string $expectedLogicalType,
+    ): void {
         $parsedSchema = $factory()->parse();
         $this->assertEquals($expectedType, $parsedSchema->type());
         $this->assertEquals($expectedLogicalType, $parsedSchema->logical_type());
     }
 
-    #[Test]
-    public function it_should_serialize_duration_types(): void
+    public function testItShouldSerializeDurationTypes(): void
     {
         $schema = Schema::duration()
             ->name('User')
@@ -53,8 +69,7 @@ class LogicalTypeTest extends TestCase
         $this->assertEquals($expected, $schema);
     }
 
-    #[Test]
-    public function it_should_parse_duration_types(): void
+    public function testItShouldParseDurationTypes(): void
     {
         $parsedSchema = Schema::duration()
             ->name('User')
@@ -72,14 +87,22 @@ class LogicalTypeTest extends TestCase
     public static function provideLogicalTypes(): array
     {
         return [
-            'uuid' => [static fn(): Schema => Schema::uuid(), 'string', 'uuid'],
-            'date' => [static fn(): Schema => Schema::date(), 'int', 'date'],
-            'time-millis' => [static fn(): Schema => Schema::timeMillis(), 'int', 'time-millis'],
-            'time-micros' => [static fn(): Schema => Schema::timeMicros(), 'long', 'time-micros'],
-            'timestamp-millis' => [static fn(): Schema => Schema::timestampMillis(), 'long', 'timestamp-millis'],
-            'timestamp-micros' => [static fn(): Schema => Schema::timestampMicros(), 'long', 'timestamp-micros'],
-            'local-timestamp-millis' => [static fn(): Schema => Schema::localTimestampMillis(), 'long', 'local-timestamp-millis'],
-            'local-timestamp-micros' => [static fn(): Schema => Schema::localTimestampMicros(), 'long', 'local-timestamp-micros'],
+            'uuid' => [Schema::uuid(...), 'string', 'uuid'],
+            'date' => [Schema::date(...), 'int', 'date'],
+            'time-millis' => [Schema::timeMillis(...), 'int', 'time-millis'],
+            'time-micros' => [Schema::timeMicros(...), 'long', 'time-micros'],
+            'timestamp-millis' => [Schema::timestampMillis(...), 'long', 'timestamp-millis'],
+            'timestamp-micros' => [Schema::timestampMicros(...), 'long', 'timestamp-micros'],
+            'local-timestamp-millis' => [
+                Schema::localTimestampMillis(...),
+                'long',
+                'local-timestamp-millis',
+            ],
+            'local-timestamp-micros' => [
+                Schema::localTimestampMicros(...),
+                'long',
+                'local-timestamp-micros',
+            ],
         ];
     }
 }

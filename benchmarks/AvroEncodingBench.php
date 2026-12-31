@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Benchmarks;
 
+use Assert\Assertion;
 use AvroIOException;
 use AvroSchema;
 use AvroSchemaParseException;
@@ -17,41 +18,40 @@ use FlixTech\SchemaRegistryApi\Registry\CachedRegistry;
 use FlixTech\SchemaRegistryApi\Registry\PromisingRegistry;
 use GuzzleHttp\Client;
 use GuzzleHttp\Promise\PromiseInterface;
-use PhpBench\Benchmark\Metadata\Annotations\BeforeMethods;
-use PhpBench\Benchmark\Metadata\Annotations\Iterations;
-use PhpBench\Benchmark\Metadata\Annotations\Revs;
+use PhpBench\Attributes\BeforeMethods;
+use PhpBench\Attributes\Iterations;
+use PhpBench\Attributes\Revs;
 
-#[\PhpBench\Attributes\BeforeMethods('setUp')]
+#[BeforeMethods('setUp')]
 class AvroEncodingBench
 {
-    public const ASYNC = 'async';
-    public const ASYNC_CACHED = 'async_cached';
-    public const SYNC = 'sync';
-    public const SYNC_CACHED = 'sync_cached';
+    public const string ASYNC = 'async';
+    public const string ASYNC_CACHED = 'async_cached';
+    public const string SYNC = 'sync';
+    public const string SYNC_CACHED = 'sync_cached';
 
-    public const TEST_MODES = [
+    public const array TEST_MODES = [
         self::ASYNC,
         self::ASYNC_CACHED,
         self::SYNC,
         self::SYNC_CACHED,
     ];
 
-    public const TEST_RECORD = [
+    public const array TEST_RECORD = [
         'name' => 'Thomas',
         'age' => 36,
     ];
 
-    public const SCHEMA_JSON = /** @lang JSON */
-        <<<JSON
-{
-  "type": "record",
-  "name": "user",
-  "fields": [
-    {"name": "name", "type": "string"},
-    {"name": "age", "type": "int"}
-  ]
-}
-JSON;
+    public const string SCHEMA_JSON = /** @lang JSON */ <<<JSON
+        {
+          "type": "record",
+          "name": "user",
+          "fields": [
+            {"name": "name", "type": "string"},
+            {"name": "age", "type": "int"}
+          ]
+        }
+        JSON;
 
     /**
      * @var RecordSerializer[]
@@ -63,9 +63,6 @@ JSON;
      */
     private array $messages = [];
 
-    /**
-     * @var AvroSchema
-     */
     private AvroSchema $schema;
 
     /**
@@ -77,30 +74,22 @@ JSON;
     {
         $this->schema = AvroSchema::parse(self::SCHEMA_JSON);
 
-        $this->prepareTestForMode(self::ASYNC, new PromisingRegistry(
-            new Client(['base_uri' => getenv('SCHEMA_REGISTRY_HOST')])
-        ));
+        $this->prepareTestForMode(self::ASYNC, new PromisingRegistry($this->createClient()));
 
         $this->prepareTestForMode(self::SYNC, new BlockingRegistry(
-            new PromisingRegistry(
-                new Client(['base_uri' => getenv('SCHEMA_REGISTRY_HOST')])
-            )
+            new PromisingRegistry($this->createClient()),
         ));
 
         $this->prepareTestForMode(self::ASYNC_CACHED, new CachedRegistry(
-            new PromisingRegistry(
-                new Client(['base_uri' => getenv('SCHEMA_REGISTRY_HOST')])
-            ),
-            new AvroObjectCacheAdapter()
+            new PromisingRegistry($this->createClient()),
+            new AvroObjectCacheAdapter(),
         ));
 
         $this->prepareTestForMode(self::SYNC_CACHED, new CachedRegistry(
             new BlockingRegistry(
-                new PromisingRegistry(
-                    new Client(['base_uri' => getenv('SCHEMA_REGISTRY_HOST')])
-                )
+                new PromisingRegistry($this->createClient()),
             ),
-            new AvroObjectCacheAdapter()
+            new AvroObjectCacheAdapter(),
         ));
     }
 
@@ -108,8 +97,8 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchEncodeWithSyncRegistry(): void
     {
         $this->serializers[self::SYNC]->encodeRecord('test', $this->schema, self::TEST_RECORD);
@@ -119,8 +108,8 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchDecodeWithSyncRegistry(): void
     {
         $this->serializers[self::SYNC]->decodeMessage($this->messages[self::SYNC]);
@@ -130,8 +119,8 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchEncodeWithAsyncRegistry(): void
     {
         $this->serializers[self::ASYNC]->encodeRecord('test', $this->schema, self::TEST_RECORD);
@@ -141,8 +130,8 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchDecodeWithAsyncRegistry(): void
     {
         $this->serializers[self::ASYNC]->decodeMessage($this->messages[self::ASYNC]);
@@ -152,8 +141,8 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchEncodeWithAsyncCachedRegistry(): void
     {
         $this->serializers[self::ASYNC_CACHED]->encodeRecord('test', $this->schema, self::TEST_RECORD);
@@ -163,20 +152,19 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchDecodeWithAsyncCachedRegistry(): void
     {
         $this->serializers[self::ASYNC_CACHED]->decodeMessage($this->messages[self::ASYNC_CACHED]);
     }
 
-
     /**
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchEncodeWithSyncCachedRegistry(): void
     {
         $this->serializers[self::SYNC_CACHED]->encodeRecord('test', $this->schema, self::TEST_RECORD);
@@ -186,17 +174,22 @@ JSON;
      * @throws Exception
      * @throws SchemaRegistryException
      */
-    #[\PhpBench\Attributes\Revs(1000)]
-    #[\PhpBench\Attributes\Iterations(5)]
+    #[Revs(1000)]
+    #[Iterations(5)]
     public function benchDecodeWithSyncCachedRegistry(): void
     {
         $this->serializers[self::SYNC_CACHED]->decodeMessage($this->messages[self::SYNC_CACHED]);
     }
 
+    private function createClient(): Client
+    {
+        $host = getenv('SCHEMA_REGISTRY_HOST');
+        Assertion::string($host, 'The SCHEMA_REGISTRY_HOST environment variable is not set.');
+
+        return new Client(['base_uri' => $host]);
+    }
+
     /**
-     * @param string                               $mode
-     * @param Registry $registry
-     *
      * @throws SchemaRegistryException|AvroIOException
      */
     private function prepareTestForMode(string $mode, Registry $registry): void
@@ -210,9 +203,12 @@ JSON;
             $this->messages[$mode] = $this->serializers[$mode]->encodeRecord(
                 'test',
                 $this->schema,
-                self::TEST_RECORD
+                self::TEST_RECORD,
             );
-        } catch (Exception|SchemaRegistryException $e) {
+
+            // Failing setups are ignored, the benchmark subjects report them
+            // @mago-expect lint:no-empty-catch-clause
+        } catch (Exception|SchemaRegistryException) {
         }
     }
 }

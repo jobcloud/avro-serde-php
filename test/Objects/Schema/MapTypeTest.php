@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test\Objects\Schema;
 
 use FlixTech\AvroSerializer\Objects\Schema;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Schema::class)]
+#[CoversClass(Schema\ComplexType::class)]
+#[CoversClass(Schema\MapType::class)]
 class MapTypeTest extends TestCase
 {
-    #[Test]
-    public function it_should_serialize_map_types(): void
+    public function testItShouldSerializeMapTypes(): void
     {
         $serializedMap = Schema::map()
             ->values(Schema::long())
@@ -29,8 +31,7 @@ class MapTypeTest extends TestCase
         $this->assertEquals($expectedMap, $serializedMap);
     }
 
-    #[Test]
-    public function it_should_parse_map_types(): void
+    public function testItShouldParseMapTypes(): void
     {
         $parsedSchema = Schema::map()
             ->values(Schema::long())

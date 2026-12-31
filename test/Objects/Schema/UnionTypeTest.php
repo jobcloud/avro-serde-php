@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test\Objects\Schema;
 
 use FlixTech\AvroSerializer\Objects\Schema;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Schema::class)]
+#[CoversClass(Schema\UnionType::class)]
 class UnionTypeTest extends TestCase
 {
     public function testShouldSerializeUnionTypes(): void

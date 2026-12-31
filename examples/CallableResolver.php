@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Examples;
 
+use AvroSchema;
+use FlixTech\AvroSerializer\Objects\SchemaResolvers\CallableResolver;
 use PHPUnit\Framework\Assert;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -18,13 +20,13 @@ $valueSchemaJson = '
   ]
 }
 ';
-$valueSchema = \AvroSchema::parse($valueSchemaJson);
+$valueSchema = AvroSchema::parse($valueSchemaJson);
 
-$resolver = new \FlixTech\AvroSerializer\Objects\SchemaResolvers\CallableResolver(
-    \Widmogrod\Functional\constt(\AvroSchema::parse($valueSchemaJson))
+$resolver = new CallableResolver(
+    \Widmogrod\Functional\constt(AvroSchema::parse($valueSchemaJson)),
 );
 
-$anyData = [ 'foo' => 'bar' ];
+$anyData = ['foo' => 'bar'];
 
 $schema = $resolver->valueSchemaFor($anyData);
 
