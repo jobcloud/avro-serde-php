@@ -4,37 +4,43 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test;
 
+use AvroArraySchema;
+use AvroEnumSchema;
+use AvroFixedSchema;
+use AvroMapSchema;
+use AvroPrimitiveSchema;
+use AvroRecordSchema;
+use AvroSchema;
+use AvroSchemaParseException;
+use AvroUnionSchema;
 use PHPUnit\Framework\TestCase;
 
 abstract class AbstractFunctionalTestCase extends TestCase
 {
     public const HEX_BIN = '000000270f0c54686f6d617348';
     public const SCHEMA_ID = 9999;
-    public const SCHEMA_JSON = /** @lang JSON */
-        <<<JSON
-            {
-              "type": "record",
-              "name": "user",
-              "fields": [
-                {"name": "name", "type": "string"},
-                {"name": "age", "type": "int"}
-              ]
-            }
-            JSON;
-    public const READERS_SCHEMA_JSON = /** @lang JSON */
-        <<<JSON
-            {
-              "type": "record",
-              "name": "user",
-              "fields": [
-                {"name": "age", "type": "int"}
-              ]
-            }
-            JSON;
-    public const INVALID_READERS_SCHEMA_JSON = /** @lang JSON */
-        <<<JSON
-            {"type": "enum", "name": "Foo", "symbols": ["A", "B", "C", "D"] }
-            JSON;
+    public const SCHEMA_JSON = /** @lang JSON */ <<<JSON
+        {
+          "type": "record",
+          "name": "user",
+          "fields": [
+            {"name": "name", "type": "string"},
+            {"name": "age", "type": "int"}
+          ]
+        }
+        JSON;
+    public const READERS_SCHEMA_JSON = /** @lang JSON */ <<<JSON
+        {
+          "type": "record",
+          "name": "user",
+          "fields": [
+            {"name": "age", "type": "int"}
+          ]
+        }
+        JSON;
+    public const INVALID_READERS_SCHEMA_JSON = /** @lang JSON */ <<<JSON
+        {"type": "enum", "name": "Foo", "symbols": ["A", "B", "C", "D"] }
+        JSON;
     public const INVALID_TEST_RECORD = [
         'first_name' => 'Thomas',
         'birth_date' => '1980-10-17',
@@ -53,27 +59,27 @@ abstract class AbstractFunctionalTestCase extends TestCase
     public const INVALID_BIN_WRONG_VERSION = '44686f6d617348';
 
     /**
-     * @var \AvroSchema
+     * @var AvroSchema
      */
-    protected \AvroSchema|\AvroFixedSchema|\AvroMapSchema|\AvroArraySchema|\AvroEnumSchema|\AvroPrimitiveSchema|\AvroRecordSchema|\AvroUnionSchema $avroSchema;
+    protected AvroSchema|AvroFixedSchema|AvroMapSchema|AvroArraySchema|AvroEnumSchema|AvroPrimitiveSchema|AvroRecordSchema|AvroUnionSchema $avroSchema;
 
     /**
-     * @var \AvroSchema
+     * @var AvroSchema
      */
-    protected \AvroSchema|\AvroFixedSchema|\AvroMapSchema|\AvroArraySchema|\AvroEnumSchema|\AvroPrimitiveSchema|\AvroUnionSchema|\AvroRecordSchema $readersSchema;
+    protected AvroSchema|AvroFixedSchema|AvroMapSchema|AvroArraySchema|AvroEnumSchema|AvroPrimitiveSchema|AvroUnionSchema|AvroRecordSchema $readersSchema;
 
     /**
-     * @var \AvroSchema
+     * @var AvroSchema
      */
-    protected \AvroSchema|\AvroFixedSchema|\AvroMapSchema|\AvroArraySchema|\AvroEnumSchema|\AvroPrimitiveSchema|\AvroUnionSchema|\AvroRecordSchema $invalidSchema;
+    protected AvroSchema|AvroFixedSchema|AvroMapSchema|AvroArraySchema|AvroEnumSchema|AvroPrimitiveSchema|AvroUnionSchema|AvroRecordSchema $invalidSchema;
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
     protected function setUp(): void
     {
-        $this->avroSchema = \AvroSchema::parse(self::SCHEMA_JSON);
-        $this->readersSchema = \AvroSchema::parse(self::READERS_SCHEMA_JSON);
-        $this->invalidSchema = \AvroSchema::parse(self::INVALID_READERS_SCHEMA_JSON);
+        $this->avroSchema = AvroSchema::parse(self::SCHEMA_JSON);
+        $this->readersSchema = AvroSchema::parse(self::READERS_SCHEMA_JSON);
+        $this->invalidSchema = AvroSchema::parse(self::INVALID_READERS_SCHEMA_JSON);
     }
 }

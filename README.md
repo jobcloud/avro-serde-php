@@ -1,4 +1,4 @@
-# Avro SerDe for PHP 8.2+
+# Avro SerDe for PHP 8.3+
 
 [![php-confluent-serde Actions Status](https://github.com/jobcloud/avro-serde-php/actions/workflows/checks.yml/badge.svg?branch=master)](https://github.com/jobcloud/avro-serde-php/actions)
 
@@ -17,8 +17,8 @@ SerDe library for PHP that implements the
 [Confluent wire format](https://docs.confluent.io/current/schema-registry/docs/serializer-formatter.html#wire-format) and
 integrates the [Schema Registry Client](https://github.com/jobcloud/schema-registry-php-client-fork).
 
-This is the jobcloud fork of [flix-tech/avro-serde-php](https://github.com/flix-tech/avro-serde-php). It requires PHP 8.2
-or newer and supports Guzzle 7 and 8 through the Schema Registry Client fork.
+This is the jobcloud fork of [flix-tech/avro-serde-php](https://github.com/flix-tech/avro-serde-php). It requires PHP 8.3
+or newer (tested up to PHP 8.6) and supports Guzzle 7 and 8 through the Schema Registry Client fork.
 
 ## Installation
 
@@ -30,8 +30,10 @@ the root `composer.json`, so add both as VCS repositories and require the tagged
 ```bash
 composer config repositories.schema-registry-fork vcs https://github.com/jobcloud/schema-registry-php-client-fork
 composer config repositories.avro-serde-fork vcs https://github.com/jobcloud/avro-serde-php
-composer require 'flix-tech/avro-serde-php:^3.1.1'
+composer require 'flix-tech/avro-serde-php:^4.0'
 ```
+
+Coming from 3.x? See the [upgrade notes](UPGRADE.md).
 
 ## Quickstart
 
@@ -494,16 +496,20 @@ understanding how this library works.
 
 ## Testing
 
-All checks run in Docker. Build the image once (`make docker`) and run `make composer-update`, then:
+All checks run in Docker. Build the image once (`make docker`) and run `make install-dependencies`, then:
 
 ```bash
-make ci-local                  # cs-fixer, PHPStan and unit tests
+make test                      # unit tests
+make coverage                  # unit tests, requiring 100% line coverage
+make infection-testing         # mutation testing, requiring a MSI of 100%
+make code-check                # mago (lint, analyze, format) and cs-fixer dry-run
+make fix-code-style            # apply mago and cs-fixer fixes
 make platform                  # start the Confluent platform (Kafka, Schema Registry)
-make phpunit-integration       # integration tests, run inside the platform's Docker network
+make test-integration          # integration tests, run inside the platform's Docker network
 make clean                     # stop the platform
 ```
 
-Use `PHP_VERSION=8.5 make ...` to select another PHP version (default: 8.2).
+`make help` lists all targets. Use `PHP_VERSION=8.5 make ...` to select another PHP version (default: 8.3).
 
 ## Agent instructions
 

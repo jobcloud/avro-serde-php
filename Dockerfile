@@ -1,4 +1,4 @@
-ARG PHP_VERSION=8.2
+ARG PHP_VERSION=8.3
 
 FROM php:${PHP_VERSION}-cli-alpine
 
@@ -7,8 +7,9 @@ ARG XDEBUG_VERSION=3.4.0
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \
-    && apk add --no-cache --virtual .runtime-deps git libzip-dev \
+    && apk add --no-cache --virtual .runtime-deps git libzip-dev oniguruma-dev \
     && docker-php-source extract \
+    && { php -m | grep -qx mbstring || docker-php-ext-install mbstring; } \
     && docker-php-ext-configure zip \
     && docker-php-ext-install zip \
     && apk add --update linux-headers \

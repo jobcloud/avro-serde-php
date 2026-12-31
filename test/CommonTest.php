@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test;
 
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\CoversFunction;
 use Widmogrod\Monad\Maybe\Just;
 use Widmogrod\Monad\Maybe\Nothing;
 
@@ -17,10 +17,11 @@ use const FlixTech\AvroSerializer\Protocol\PROTOCOL_ACCESSOR_AVRO;
 use const FlixTech\AvroSerializer\Protocol\PROTOCOL_ACCESSOR_SCHEMA_ID;
 use const FlixTech\AvroSerializer\Protocol\PROTOCOL_ACCESSOR_VERSION;
 
+#[CoversFunction('FlixTech\AvroSerializer\Common\get')]
+#[CoversFunction('FlixTech\AvroSerializer\Common\getter')]
 class CommonTest extends AbstractFunctionalTestCase
 {
-    #[Test]
-    public function get_should_return_Maybe_monad(): void
+    public function testGetShouldReturnMaybeMonad(): void
     {
         $array = [
             PROTOCOL_ACCESSOR_VERSION => 0,
@@ -35,8 +36,7 @@ class CommonTest extends AbstractFunctionalTestCase
         $this->assertInstanceOf(Nothing::class, get('INVALID', $array));
     }
 
-    #[Test]
-    public function getter_returns_curried_get(): void
+    public function testGetterReturnsCurriedGet(): void
     {
         $this->assertEquals(
             curryN(2, get),

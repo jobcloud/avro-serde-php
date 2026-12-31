@@ -4,42 +4,46 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test\Objects\SchemaResolvers;
 
+use AvroSchema;
+use AvroSchemaParseException;
 use FlixTech\AvroSerializer\Objects\SchemaResolvers\FileResolver;
-use PHPUnit\Framework\Attributes\Test;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversFunction;
 use PHPUnit\Framework\TestCase;
 use Widmogrod\Common\ValueOfInterface;
 
 use function FlixTech\AvroSerializer\Common\inflectRecord;
 
+#[CoversClass(FileResolver::class)]
+#[CoversFunction('FlixTech\AvroSerializer\Common\inflectRecord')]
 class FileResolverTest extends TestCase
 {
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_find_value_and_key_schemas_when_defined(): void
+    public function testItShouldFindValueAndKeySchemasWhenDefined(): void
     {
         $fileSchemaResolver = $this->getFileSchemaResolverInstance();
 
         $valueSchema = $fileSchemaResolver->valueSchemaFor(new TestRecordOne());
-        $this->assertEquals(\AvroSchema::parse('{"type": "int"}'), $valueSchema);
+        $this->assertEquals(AvroSchema::parse('{"type": "int"}'), $valueSchema);
 
         $keySchema = $fileSchemaResolver->keySchemaFor(new TestRecordOne());
-        $this->assertEquals(\AvroSchema::parse('{"type": "string"}'), $keySchema);
+        $this->assertEquals(AvroSchema::parse('{"type": "string"}'), $keySchema);
 
         $valueSchema = $fileSchemaResolver->valueSchemaFor(new TestRecordTwo());
-        $this->assertEquals(\AvroSchema::parse('{"type": "int"}'), $valueSchema);
+        $this->assertEquals(AvroSchema::parse('{"type": "int"}'), $valueSchema);
 
         $this->assertNull($fileSchemaResolver->keySchemaFor(new TestRecordTwo()));
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_fail_for_non_existing_value_schema(): void
+    public function testItShouldFailForNonExistingValueSchema(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $fromSchemaFileResolver = $this->getFileSchemaResolverInstance();
 
         $this->assertNull($fromSchemaFileResolver->keySchemaFor(new TestRecordThree()));
@@ -47,37 +51,40 @@ class FileResolverTest extends TestCase
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_fail_for_value_schema_for_invalid_inflector_result(): void
+    public function testItShouldFailForValueSchemaForInvalidInflectorResult(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $baseDir = __DIR__ . '/files';
 
-        $inflector = static function () {
-            return '';
-        };
+        $inflector = static fn() => '';
 
         $fromSchemaFileResolver = new FileResolver($baseDir, $inflector);
         $fromSchemaFileResolver->valueSchemaFor(new TestRecordOne());
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_fail_for_key_schema_for_invalid_inflector_result(): void
+    public function testItShouldFailForKeySchemaForInvalidInflectorResult(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $baseDir = __DIR__ . '/files';
 
-        $inflector = static function () {
-            return '';
-        };
+        $inflector = static fn() => '';
 
         $fromSchemaFileResolver = new FileResolver($baseDir, $inflector);
         $fromSchemaFileResolver->keySchemaFor(new TestRecordOne());
+    }
+
+    public function testItShouldRejectInflectedFileNamesWhichAreNoStrings(): void
+    {
+        $resolver = new FileResolver(__DIR__ . '/files', static fn() => 42);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $resolver->valueSchemaFor(new TestRecordOne());
     }
 
     protected function getFileSchemaResolverInstance(): FileResolver
@@ -90,9 +97,7 @@ class FileResolverTest extends TestCase
             /** @var ValueOfInterface $inflectedString */
             $inflectedString = inflectRecord($record)
                 ->map(
-                    static function ($inflectedObjectName) use ($ext) {
-                        return $inflectedObjectName . $ext;
-                    },
+                    static fn($inflectedObjectName) => $inflectedObjectName . $ext,
                 );
 
             return $inflectedString->extract();
@@ -105,9 +110,11 @@ class FileResolverTest extends TestCase
 class TestRecordOne
 {
 }
+
 class TestRecordTwo
 {
 }
+
 class TestRecordThree
 {
 }

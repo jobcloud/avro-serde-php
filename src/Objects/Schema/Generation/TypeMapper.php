@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Objects\Schema\Generation;
 
+use Assert\Assertion;
+use Closure;
 use FlixTech\AvroSerializer\Objects\Schema;
 use FlixTech\AvroSerializer\Objects\Schema\AttributeName;
 use FlixTech\AvroSerializer\Objects\Schema\TypeName;
@@ -11,7 +13,7 @@ use FlixTech\AvroSerializer\Objects\Schema\TypeName;
 final class TypeMapper
 {
     /**
-     * @var array<string, callable>
+     * @var array<string, Closure(Type): Schema>
      */
     private array $mappers;
 
@@ -41,30 +43,41 @@ final class TypeMapper
         return $mapper($type);
     }
 
-    private function simpleType(Schema $schema): callable
+    /**
+     * @return Closure(Type): Schema
+     */
+    private function simpleType(Schema $schema): Closure
     {
-        return function () use ($schema): Schema {
-            return $schema;
-        };
+        return static fn(Type $_type): Schema => $schema;
     }
 
-    private function recordType(SchemaGenerator $generator): callable
+    /**
+     * @return Closure(Type): Schema
+     */
+    private function recordType(SchemaGenerator $generator): Closure
     {
-        return function (Type $type) use ($generator): Schema {
+        return static function (Type $type) use ($generator): Schema {
             $attributes = $type->getAttributes();
 
             if ($attributes->has(AttributeName::TARGET_CLASS)) {
-                return $generator->generate($attributes->get(AttributeName::TARGET_CLASS));
+                /** @var mixed $targetClass */
+                $targetClass = $attributes->get(AttributeName::TARGET_CLASS);
+                Assertion::string($targetClass);
+
+                // Unknown classes are reported by the generator's ReflectionException
+                /** @var class-string $targetClass */
+                return $generator->generate($targetClass);
             }
 
             return Schema::record();
         };
     }
 
-    private function namedType(): callable
+    /**
+     * @return Closure(Type): Schema
+     */
+    private function namedType(): Closure
     {
-        return function (Type $type): Schema {
-            return Schema::named($type->getTypeName());
-        };
+        return static fn(Type $type): Schema => Schema::named($type->getTypeName());
     }
 }

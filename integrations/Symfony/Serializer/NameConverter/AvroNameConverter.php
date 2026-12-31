@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Integrations\Symfony\Serializer\NameConverter;
 
+use Assert\Assertion;
 use FlixTech\AvroSerializer\Integrations\Symfony\Serializer\AvroSerDeEncoder;
 use FlixTech\AvroSerializer\Objects\Schema\AttributeName;
 use FlixTech\AvroSerializer\Objects\Schema\Generation\SchemaAttributeReader;
-use Symfony\Component\Serializer\NameConverter\AdvancedNameConverterInterface;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionProperty;
+use Symfony\Component\Serializer\NameConverter\NameConverterInterface;
 
-class AvroNameConverter implements AdvancedNameConverterInterface
+class AvroNameConverter implements NameConverterInterface
 {
     private SchemaAttributeReader $attributeReader;
 
@@ -24,9 +28,9 @@ class AvroNameConverter implements AdvancedNameConverterInterface
     }
 
     /**
-     * @param array<string, mixed> $context
+     * @param array<array-key, mixed> $context
      *
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     public function normalize(
         string $propertyName,
@@ -40,9 +44,9 @@ class AvroNameConverter implements AdvancedNameConverterInterface
     }
 
     /**
-     * @param array<string, mixed> $context
+     * @param array<array-key, mixed> $context
      *
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     public function denormalize(
         string $propertyName,
@@ -56,7 +60,7 @@ class AvroNameConverter implements AdvancedNameConverterInterface
     }
 
     /**
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     private function getNameMap(?string $class, ?string $format): PropertyNameMap
     {
@@ -74,7 +78,7 @@ class AvroNameConverter implements AdvancedNameConverterInterface
     /**
      * @param class-string $class
      *
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     private function generateMap(string $class): PropertyNameMap
     {
@@ -82,7 +86,7 @@ class AvroNameConverter implements AdvancedNameConverterInterface
             return $this->mapCache[$class];
         }
 
-        $reflectionClass = new \ReflectionClass($class);
+        $reflectionClass = new ReflectionClass($class);
 
         $map = array_reduce(
             $reflectionClass->getProperties(),
@@ -97,7 +101,7 @@ class AvroNameConverter implements AdvancedNameConverterInterface
 
     private function propertyToSchemaName(
         PropertyNameMap $map,
-        \ReflectionProperty $reflectionProperty,
+        ReflectionProperty $reflectionProperty,
     ): PropertyNameMap {
         $schemaAttributes = $this->attributeReader->readPropertyAttributes($reflectionProperty);
 
@@ -105,7 +109,9 @@ class AvroNameConverter implements AdvancedNameConverterInterface
             return $map;
         }
 
+        /** @var mixed $attributeName */
         $attributeName = $schemaAttributes->get(AttributeName::NAME);
+        Assertion::string($attributeName);
 
         return $map->add(
             $reflectionProperty->getName(),

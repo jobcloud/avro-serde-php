@@ -4,24 +4,27 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test\Objects\SchemaResolvers;
 
+use AvroSchema;
+use AvroSchemaParseException;
 use FlixTech\AvroSerializer\Objects\HasSchemaDefinitionInterface;
 use FlixTech\AvroSerializer\Objects\SchemaResolvers\DefinitionInterfaceResolver;
-use PHPUnit\Framework\Attributes\Test;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(DefinitionInterfaceResolver::class)]
 class DefinitionInterfaceResolverTest extends TestCase
 {
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_allow_correct_interfaces(): void
+    public function testItShouldAllowCorrectInterfaces(): void
     {
         $definitionInterfaceResolver = new DefinitionInterfaceResolver();
         $definitionClass = $this->createAnonymousDefinitionInterface();
 
         $this->assertEquals(
-            \AvroSchema::parse('{"type": "string"}'),
+            AvroSchema::parse('{"type": "string"}'),
             $definitionInterfaceResolver->valueSchemaFor($definitionClass),
         );
 
@@ -32,35 +35,33 @@ class DefinitionInterfaceResolverTest extends TestCase
         );
 
         $this->assertEquals(
-            \AvroSchema::parse('{"type": "string"}'),
+            AvroSchema::parse('{"type": "string"}'),
             $definitionInterfaceResolver->valueSchemaFor($definitionClass),
         );
 
         $this->assertEquals(
-            \AvroSchema::parse('{"type": "int"}'),
+            AvroSchema::parse('{"type": "int"}'),
             $definitionInterfaceResolver->keySchemaFor($definitionClass),
         );
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_fail_for_records_not_implementing_the_interface_for_value_schema(): void
+    public function testItShouldFailForRecordsNotImplementingTheInterfaceForValueSchema(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $definitionInterfaceResolver = new DefinitionInterfaceResolver();
 
         $definitionInterfaceResolver->valueSchemaFor([]);
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_fail_for_records_not_implementing_the_interface_for_key_schema(): void
+    public function testItShouldFailForRecordsNotImplementingTheInterfaceForKeySchema(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
+        $this->expectException(InvalidArgumentException::class);
         $definitionInterfaceResolver = new DefinitionInterfaceResolver();
 
         $definitionInterfaceResolver->keySchemaFor([]);

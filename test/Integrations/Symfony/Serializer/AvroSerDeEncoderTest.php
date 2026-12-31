@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test\Integrations\Symfony\Serializer;
 
+use AvroSchema;
+use AvroSchemaParseException;
 use FlixTech\AvroSerializer\Integrations\Symfony\Serializer\AvroSerDeEncoder;
 use FlixTech\AvroSerializer\Objects\RecordSerializer;
 use FlixTech\AvroSerializer\Test\AbstractFunctionalTestCase;
 use FlixTech\SchemaRegistryApi\Exception\SchemaRegistryException;
+use Generator;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\MockObject\MockObject;
+use stdClass;
 
+#[CoversClass(AvroSerDeEncoder::class)]
 class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
 {
     private RecordSerializer|MockObject $recordSerializerMock;
@@ -22,40 +28,43 @@ class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
     {
         parent::setUp();
 
-        $this->recordSerializerMock = $this->getMockBuilder(RecordSerializer::class)
+        $this->recordSerializerMock = $this
+            ->getMockBuilder(RecordSerializer::class)
             ->disableOriginalConstructor()
             ->getMock();
 
         $this->avroSerDeEncoder = new AvroSerDeEncoder($this->recordSerializerMock);
     }
 
-    #[Test]
-    public function it_should_only_support_encoding_Avro_format(): void
+    public function testItShouldOnlySupportEncodingAvroFormat(): void
     {
+        $this->recordSerializerMock->expects($this->never())->method('encodeRecord');
+
         $this->assertTrue($this->avroSerDeEncoder->supportsEncoding(AvroSerDeEncoder::FORMAT_AVRO));
         $this->assertFalse($this->avroSerDeEncoder->supportsEncoding('any'));
     }
 
-    #[Test]
-    public function it_should_only_support_decoding_Avro_format(): void
+    public function testItShouldOnlySupportDecodingAvroFormat(): void
     {
+        $this->recordSerializerMock->expects($this->never())->method('decodeMessage');
+
         $this->assertTrue($this->avroSerDeEncoder->supportsDecoding(AvroSerDeEncoder::FORMAT_AVRO));
         $this->assertFalse($this->avroSerDeEncoder->supportsDecoding('any'));
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      * @throws SchemaRegistryException
      */
-    #[Test]
-    public function it_should_encode_with_valid_encode_context(): void
+    public function testItShouldEncodeWithValidEncodeContext(): void
     {
         $context = [
             AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => $this->avroSchema,
             AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => 'test',
         ];
 
-        $this->recordSerializerMock->expects($this->once())
+        $this->recordSerializerMock
+            ->expects($this->once())
             ->method('encodeRecord')
             ->with('test', $this->avroSchema, AbstractFunctionalTestCase::TEST_RECORD)
             ->willReturn('success');
@@ -72,10 +81,10 @@ class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
     /**
      * @throws SchemaRegistryException
      */
-    #[Test]
-    public function it_should_decode_with_valid_decode_context(): void
+    public function testItShouldDecodeWithValidDecodeContext(): void
     {
-        $this->recordSerializerMock->expects($this->exactly(2))
+        $this->recordSerializerMock
+            ->expects($this->exactly(2))
             ->method('decodeMessage')
             ->willReturnOnConsecutiveCalls('success-1', 'success-2');
 
@@ -97,17 +106,26 @@ class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
         $this->assertSame('success-2', $result);
     }
 
+    public function testItShouldRejectAReadersSchemaOfAnotherType(): void
+    {
+        $this->recordSerializerMock->expects($this->never())->method('decodeMessage');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->avroSerDeEncoder->decode('data', AvroSerDeEncoder::FORMAT_AVRO, [
+            AvroSerDeEncoder::CONTEXT_DECODE_READERS_SCHEMA => 'not a schema',
+        ]);
+    }
+
     /**
      * @throws SchemaRegistryException
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
     #[DataProvider('encodeContextValidationDataProvider')]
-    public function it_should_validate_encode_context(array $context): void
+    public function testItShouldValidateEncodeContext(array $context): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->recordSerializerMock->expects($this->never())
-            ->method('encodeRecord');
+        $this->expectException(InvalidArgumentException::class);
+        $this->recordSerializerMock->expects($this->never())->method('encodeRecord');
 
         $this->avroSerDeEncoder->encode(
             AbstractFunctionalTestCase::TEST_RECORD,
@@ -117,20 +135,20 @@ class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    public static function encodeContextValidationDataProvider(): ?\Generator
+    public static function encodeContextValidationDataProvider(): ?Generator
     {
         yield 'Invalid writer\'s schema in encode context' => [
             [
-                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => new \stdClass(),
+                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => new stdClass(),
                 AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => 'test',
             ],
         ];
 
         yield 'Missing subject in encode context' => [
             [
-                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => \AvroSchema::parse(
+                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => AvroSchema::parse(
                     AbstractFunctionalTestCase::SCHEMA_JSON,
                 ),
             ],
@@ -138,10 +156,19 @@ class AvroSerDeEncoderTest extends AbstractFunctionalTestCase
 
         yield 'Invalid type for subject in encode context' => [
             [
-                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => \AvroSchema::parse(
+                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => AvroSchema::parse(
                     AbstractFunctionalTestCase::SCHEMA_JSON,
                 ),
                 AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => 42,
+            ],
+        ];
+
+        yield 'Blank subject in encode context' => [
+            [
+                AvroSerDeEncoder::CONTEXT_ENCODE_WRITERS_SCHEMA => AvroSchema::parse(
+                    AbstractFunctionalTestCase::SCHEMA_JSON,
+                ),
+                AvroSerDeEncoder::CONTEXT_ENCODE_SUBJECT => '',
             ],
         ];
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test;
 
 use FlixTech\AvroSerializer\Objects\Exceptions\AvroDecodingException;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\CoversFunction;
 use Widmogrod\Monad\Either\Left;
 use Widmogrod\Monad\Either\Right;
 use Widmogrod\Monad\Maybe\Just;
@@ -26,19 +26,23 @@ use const FlixTech\AvroSerializer\Protocol\PROTOCOL_ACCESSOR_VERSION;
 use const FlixTech\AvroSerializer\Protocol\validate;
 use const FlixTech\AvroSerializer\Protocol\WIRE_FORMAT_PROTOCOL_VERSION;
 
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\decode')]
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\encode')]
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\encoder')]
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\validate')]
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\validator')]
+#[CoversFunction('FlixTech\AvroSerializer\Protocol\version')]
 class ProtocolTest extends AbstractFunctionalTestCase
 {
     private const NULL_TERMINATED_HEX = '000000270f303000000000';
     private const NULL_TERMINATED_AVRO_HEX = '303000000000';
 
-    #[Test]
-    public function it_should_always_provide_correct_version(): void
+    public function testItShouldAlwaysProvideCorrectVersion(): void
     {
         $this->assertSame(version(), WIRE_FORMAT_PROTOCOL_VERSION);
     }
 
-    #[Test]
-    public function encode_should_produce_Right_Either_Monad_with_valid_protocol(): void
+    public function testEncodeShouldProduceRightEitherMonadWithValidProtocol(): void
     {
         $encoded = encode(WIRE_FORMAT_PROTOCOL_VERSION, self::SCHEMA_ID, self::HEX_BIN);
 
@@ -46,8 +50,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         $this->assertSame(self::VALID_PROTOCOL_HEX_BIN, \bin2hex($encoded->extract()));
     }
 
-    #[Test]
-    public function encoder_factory_should_create_curried_function(): void
+    public function testEncoderFactoryShouldCreateCurriedFunction(): void
     {
         $encoder = encoder(WIRE_FORMAT_PROTOCOL_VERSION);
 
@@ -57,8 +60,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         );
     }
 
-    #[Test]
-    public function protocol_decoder_should_decode_correctly(): void
+    public function testProtocolDecoderShouldDecodeCorrectly(): void
     {
         $binaryInput = \hex2bin(self::HEX_BIN);
         $decoded = decode($binaryInput);
@@ -73,8 +75,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         $this->assertSame(self::AVRO_ENCODED_RECORD_HEX_BIN, \bin2hex($unpacked[PROTOCOL_ACCESSOR_AVRO]));
     }
 
-    #[Test]
-    public function protocol_decoder_should_turn_Left_with_Exception_for_invalid_inputs(): void
+    public function testProtocolDecoderShouldTurnLeftWithExceptionForInvalidInputs(): void
     {
         $binaryInput = \hex2bin(self::INVALID_BIN_TOO_SHORT);
         $decoded = decode($binaryInput);
@@ -83,8 +84,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         $this->assertInstanceOf(AvroDecodingException::class, $decoded->extract());
     }
 
-    #[Test]
-    public function validator_factory_should_return_curried_function(): void
+    public function testValidatorFactoryShouldReturnCurriedFunction(): void
     {
         $this->assertEquals(
             curryN(2, validate)(WIRE_FORMAT_PROTOCOL_VERSION),
@@ -92,8 +92,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         );
     }
 
-    #[Test]
-    public function validate_should_inspect_unpacked_array_correctly(): void
+    public function testValidateShouldInspectUnpackedArrayCorrectly(): void
     {
         $decoded = [
             PROTOCOL_ACCESSOR_VERSION => WIRE_FORMAT_PROTOCOL_VERSION,
@@ -107,8 +106,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         $this->assertSame($decoded, $just->extract());
     }
 
-    #[Test]
-    public function validate_returns_nothing_for_invalid_unpacked(): void
+    public function testValidateReturnsNothingForInvalidUnpacked(): void
     {
         $decoded = [
             PROTOCOL_ACCESSOR_VERSION => 1,
@@ -142,8 +140,7 @@ class ProtocolTest extends AbstractFunctionalTestCase
         $this->assertInstanceOf(Nothing::class, validate(WIRE_FORMAT_PROTOCOL_VERSION, $decoded));
     }
 
-    #[Test]
-    public function null_terminated_values_unpacked_correctly(): void
+    public function testNullTerminatedValuesUnpackedCorrectly(): void
     {
         $decoded = decode(\hex2bin(self::NULL_TERMINATED_HEX));
 

@@ -4,9 +4,17 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test;
 
+use AvroIOBinaryDecoder;
+use AvroIOBinaryEncoder;
+use AvroIODatumReader;
+use AvroIODatumWriter;
+use AvroIOException;
+use AvroStringIO;
 use FlixTech\AvroSerializer\Objects\Exceptions\AvroDecodingException;
 use FlixTech\AvroSerializer\Objects\Exceptions\AvroEncodingException;
-use PHPUnit\Framework\Attributes\Test;
+use FlixTech\AvroSerializer\Objects\Exceptions\Exceptions;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\CoversFunction;
 use Widmogrod\Monad\Either\Left;
 use Widmogrod\Monad\Either\Right;
 
@@ -19,60 +27,65 @@ use function FlixTech\AvroSerializer\Serialize\readDatum;
 use function FlixTech\AvroSerializer\Serialize\writeDatum;
 use function Widmogrod\Functional\curryN;
 
+use const FlixTech\AvroSerializer\Serialize\readDatum;
 use const FlixTech\AvroSerializer\Serialize\writeDatum;
 
+#[CoversClass(Exceptions::class)]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\avroBinaryDecoder')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\avroBinaryEncoder')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\avroDatumReader')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\avroDatumWriter')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\avroStringIo')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\readDatum')]
+#[CoversFunction('FlixTech\AvroSerializer\Serialize\writeDatum')]
 class SerializeTest extends AbstractFunctionalTestCase
 {
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function avroStringIo_should_produce_new_instances_of_AvroStringIO(): void
+    public function testAvroStringIoShouldProduceNewInstancesOfAvroStringIO(): void
     {
         $avroStringIo = avroStringIo('test');
-        $instance = new \AvroStringIO('test');
+        $instance = new AvroStringIO('test');
 
         $this->assertEquals($instance, $avroStringIo);
         $this->assertNotSame($instance, $avroStringIo);
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function avroBinaryEncoder_should_produce_new_instances_of_AvroBinaryEncoder(): void
+    public function testAvroBinaryEncoderShouldProduceNewInstancesOfAvroBinaryEncoder(): void
     {
         $avroStringIo = avroStringIo('test');
 
         $binaryEncoder = avroBinaryEncoder($avroStringIo);
-        $instance = new \AvroIOBinaryEncoder($avroStringIo);
+        $instance = new AvroIOBinaryEncoder($avroStringIo);
 
         $this->assertEquals($instance, $binaryEncoder);
         $this->assertNotSame($instance, $binaryEncoder);
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function avroBinaryDecoder_should_produce_new_instances_of_AvroBinaryDecoder(): void
+    public function testAvroBinaryDecoderShouldProduceNewInstancesOfAvroBinaryDecoder(): void
     {
         $avroStringIo = avroStringIo('test');
 
         $binaryDecoder = avroBinaryDecoder($avroStringIo);
-        $instance = new \AvroIOBinaryDecoder($avroStringIo);
+        $instance = new AvroIOBinaryDecoder($avroStringIo);
 
         $this->assertEquals($instance, $binaryDecoder);
         $this->assertNotSame($instance, $binaryDecoder);
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function avroDatumWriter_should_create_curried_function(): void
+    public function testAvroDatumWriterShouldCreateCurriedFunction(): void
     {
-        $writer = new \AvroIODatumWriter();
+        $writer = new AvroIODatumWriter();
         $io = avroStringIo('');
 
         $this->assertEquals(
@@ -82,12 +95,11 @@ class SerializeTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function writeDatum_should_correctly_produce_avro_encoded_binary_string_Right_Monad(): void
+    public function testWriteDatumShouldCorrectlyProduceAvroEncodedBinaryStringRightMonad(): void
     {
-        $writer = new \AvroIODatumWriter();
+        $writer = new AvroIODatumWriter();
         $io = avroStringIo('');
 
         $firstCall = writeDatum($writer, $io, $this->avroSchema, self::TEST_RECORD);
@@ -105,12 +117,11 @@ class SerializeTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function writeDatum_should_produce_Left_Monad_for_invalid_inputs(): void
+    public function testWriteDatumShouldProduceLeftMonadForInvalidInputs(): void
     {
-        $writer = new \AvroIODatumWriter();
+        $writer = new AvroIODatumWriter();
         $io = avroStringIo('');
 
         $left = writeDatum($writer, $io, $this->avroSchema, self::INVALID_TEST_RECORD);
@@ -120,27 +131,25 @@ class SerializeTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function avroDatumReader_should_return_curried_function(): void
+    public function testAvroDatumReaderShouldReturnCurriedFunction(): void
     {
-        $writer = new \AvroIODatumReader();
+        $writer = new AvroIODatumReader();
         $io = avroStringIo('');
 
         $this->assertEquals(
-            curryN(5, writeDatum)($writer)($io),
+            curryN(5, readDatum)($writer)($io),
             avroDatumReader(),
         );
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function readDatum_should_return_Right_Monad_for_valid_inputs(): void
+    public function testReadDatumShouldReturnRightMonadForValidInputs(): void
     {
-        $reader = new \AvroIODatumReader();
+        $reader = new AvroIODatumReader();
         $io = avroStringIo('');
         $data = \hex2bin(self::AVRO_ENCODED_RECORD_HEX_BIN);
 
@@ -161,12 +170,11 @@ class SerializeTest extends AbstractFunctionalTestCase
     }
 
     /**
-     * @throws \AvroIOException
+     * @throws AvroIOException
      */
-    #[Test]
-    public function readDatum_should_turn_Left_Monad_for_invalid_reader_and_writer_schemas(): void
+    public function testReadDatumShouldTurnLeftMonadForInvalidReaderAndWriterSchemas(): void
     {
-        $reader = new \AvroIODatumReader();
+        $reader = new AvroIODatumReader();
         $io = avroStringIo('');
         $data = \hex2bin(self::INVALID_AVRO_ENCODED_RECORD_HEX_BIN);
 

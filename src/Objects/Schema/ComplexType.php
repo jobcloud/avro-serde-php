@@ -34,6 +34,7 @@ abstract class ComplexType extends Schema
             'type' => $this->type,
         ];
 
+        /** @var mixed $attributeValue */
         foreach ($this->attributes as $attributeName => $attributeValue) {
             if ($attributeValue instanceof Definition) {
                 $record[$attributeName] = $attributeValue->serialize();

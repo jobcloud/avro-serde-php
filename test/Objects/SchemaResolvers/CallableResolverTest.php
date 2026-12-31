@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Test\Objects\SchemaResolvers;
 
+use AvroSchemaParseException;
 use FlixTech\AvroSerializer\Objects\SchemaResolvers\CallableResolver;
 use FlixTech\AvroSerializer\Test\AbstractFunctionalTestCase;
-use PHPUnit\Framework\Attributes\Test;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
 
 use function Widmogrod\Functional\constt;
 
+#[CoversClass(CallableResolver::class)]
 class CallableResolverTest extends AbstractFunctionalTestCase
 {
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_use_callable_for_resolving_value_schemas(): void
+    public function testItShouldUseCallableForResolvingValueSchemas(): void
     {
         $resolver = new CallableResolver(constt($this->avroSchema));
 
@@ -24,11 +26,19 @@ class CallableResolverTest extends AbstractFunctionalTestCase
         $this->assertNull($resolver->keySchemaFor('anyData'));
     }
 
+    public function testItShouldRejectSchemasWhichAreNoStrings(): void
+    {
+        $resolver = new CallableResolver(constt(42));
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $resolver->valueSchemaFor('anyData');
+    }
+
     /**
-     * @throws \AvroSchemaParseException
+     * @throws AvroSchemaParseException
      */
-    #[Test]
-    public function it_should_use_callable_for_resolving_key_schemas(): void
+    public function testItShouldUseCallableForResolvingKeySchemas(): void
     {
         $resolver = new CallableResolver(constt($this->avroSchema), constt($this->readersSchema));
 

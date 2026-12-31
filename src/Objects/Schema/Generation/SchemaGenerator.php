@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Objects\Schema\Generation;
 
+use Assert\Assertion;
 use FlixTech\AvroSerializer\Objects\Schema;
 use FlixTech\AvroSerializer\Objects\Schema\AttributeName;
 use FlixTech\AvroSerializer\Objects\Schema\Record\FieldOrder;
 use FlixTech\AvroSerializer\Objects\Schema\TypeName;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionProperty;
 
 class SchemaGenerator
 {
@@ -24,20 +28,20 @@ class SchemaGenerator
     /**
      * @param class-string<object> $className
      *
-     * @throws \ReflectionException
+     * @throws ReflectionException
      */
     public function generate(string $className): Schema
     {
-        $class = new \ReflectionClass($className);
+        $class = new ReflectionClass($className);
         $attributes = $this->reader->readClassAttributes($class);
 
         return $this->generateFromClass($class, new Type(TypeName::RECORD, $attributes));
     }
 
     /**
-     * @param \ReflectionClass<object> $class
+     * @param ReflectionClass<object> $class
      */
-    private function generateFromClass(\ReflectionClass $class, Type $type): Schema
+    private function generateFromClass(ReflectionClass $class, Type $type): Schema
     {
         /** @var Schema\RecordType $schema */
         $schema = $this->schemaFromType($type);
@@ -68,7 +72,7 @@ class SchemaGenerator
         );
     }
 
-    private function parseField(\ReflectionProperty $property, Schema\RecordType $rootSchema): Schema\RecordType
+    private function parseField(ReflectionProperty $property, Schema\RecordType $rootSchema): Schema\RecordType
     {
         $attributes = $this->reader->readPropertyAttributes($property);
 
@@ -78,56 +82,82 @@ class SchemaGenerator
 
         $fieldSchema = $this->schemaFromTypes(...$attributes->types());
 
-        $fieldArgs = [
-            $attributes->has(AttributeName::NAME) ? $attributes->get(AttributeName::NAME) : $property->getName(),
-            $fieldSchema,
-        ];
+        $fieldName = $attributes->has(AttributeName::NAME)
+            ? $this->stringAttribute($attributes, AttributeName::NAME)
+            : $property->getName();
+        $options = [];
 
         if ($attributes->has(AttributeName::DOC)) {
-            $fieldArgs[] = Schema\Record\FieldOption::doc($attributes->get(AttributeName::DOC));
+            $options[] = Schema\Record\FieldOption::doc($this->stringAttribute($attributes, AttributeName::DOC));
         }
 
         if ($attributes->has(AttributeName::DEFAULT)) {
-            $fieldArgs[] = Schema\Record\FieldOption::default($attributes->get(AttributeName::DEFAULT));
+            $options[] = Schema\Record\FieldOption::default($attributes->get(AttributeName::DEFAULT));
         }
 
         if ($attributes->has(AttributeName::ORDER)) {
-            $fieldArgs[] = new FieldOrder($attributes->get(AttributeName::ORDER));
+            $options[] = new FieldOrder($this->stringAttribute($attributes, AttributeName::ORDER));
         }
 
         if ($attributes->has(AttributeName::ALIASES)) {
-            $fieldArgs[] = Schema\Record\FieldOption::aliases(
-                ...$attributes->get(AttributeName::ALIASES),
-            );
+            /** @var mixed $aliases */
+            $aliases = $attributes->get(AttributeName::ALIASES);
+            Assertion::isArray($aliases);
+            Assertion::allString($aliases);
+            /** @var array<array-key, string> $aliases */
+            $options[] = Schema\Record\FieldOption::aliases(...$aliases);
         }
 
-        return $rootSchema
-            ->field(...$fieldArgs);
+        return $rootSchema->field($fieldName, $fieldSchema, ...$options);
+    }
+
+    private function stringAttribute(SchemaAttributes $attributes, string $name): string
+    {
+        /** @var mixed $value */
+        $value = $attributes->get($name);
+        Assertion::string($value);
+
+        return $value;
     }
 
     private function applyAttributes(Schema $schema, SchemaAttributes $attributes): Schema
     {
         foreach ($attributes->options() as $attribute) {
             if ($attribute instanceof VariadicAttribute) {
-                $schema = $schema->{$attribute->name()}(...$attribute->value());
+                $schema = $this->applyAttribute($schema, $attribute->name(), ...$attribute->value());
 
                 continue;
             }
 
             if ($attribute instanceof TypeOnlyAttribute) {
                 $types = $attribute->attributes()->types();
-                $schema = $schema->{$attribute->name()}($this->schemaFromTypes(...$types));
+                $schema = $this->applyAttribute($schema, $attribute->name(), $this->schemaFromTypes(...$types));
 
                 continue;
             }
 
-            if (empty($attribute->name()) || AttributeName::TARGET_CLASS === $attribute->name()) {
+            if ('' === $attribute->name() || AttributeName::TARGET_CLASS === $attribute->name()) {
                 continue;
             }
 
-            $schema = $schema->{$attribute->name()}($attribute->value());
+            $schema = $this->applyAttribute($schema, $attribute->name(), $attribute->value());
         }
 
         return $schema;
+    }
+
+    /**
+     * Attribute names map to the fluent methods of the schema types.
+     */
+    private function applyAttribute(Schema $schema, string $method, mixed ...$arguments): Schema
+    {
+        $callable = [$schema, $method];
+        Assertion::isCallable($callable);
+
+        /** @var mixed $result */
+        $result = $callable(...$arguments);
+        Assertion::isInstanceOf($result, Schema::class);
+
+        return $result;
     }
 }

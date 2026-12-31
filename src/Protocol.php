@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Protocol;
 
+use Assert\Assertion;
+use Closure;
 use FlixTech\AvroSerializer\Objects\Exceptions\AvroDecodingException;
 use FlixTech\AvroSerializer\Objects\Exceptions\AvroEncodingException;
 use FlixTech\AvroSerializer\Objects\Exceptions\Exceptions;
@@ -17,8 +19,11 @@ use function Widmogrod\Monad\Maybe\just;
 use function Widmogrod\Monad\Maybe\nothing;
 
 const WIRE_FORMAT_PROTOCOL_VERSION = 0;
+
 const PROTOCOL_ACCESSOR_VERSION = 'version';
+
 const PROTOCOL_ACCESSOR_SCHEMA_ID = 'schemaId';
+
 const PROTOCOL_ACCESSOR_AVRO = 'avro';
 
 const version = '\FlixTech\AvroSerializer\Protocol\version';
@@ -32,18 +37,14 @@ const encode = '\FlixTech\AvroSerializer\Protocol\encode';
 
 function encode(int $protocolVersion, int $schemaId, string $avroEncodedBinaryString): Either
 {
-    /**
-     * @var bool|string $packed
-     *
-     * @phpstan-ignore varTag.nativeType
-     */
+    /** @var bool|string $packed */
+    // @mago-expect lint:no-error-control-operator
     $packed = @\pack('CNa*', $protocolVersion, $schemaId, $avroEncodedBinaryString);
 
-    /** @phpstan-ignore return.type */
     return false !== $packed
-        ? Right::of($packed)
+        ? new Right($packed)
         // @codeCoverageIgnoreStart
-        : Left::of(
+        : new Left(
             new AvroEncodingException(
                 \sprintf(
                     'Could not pack message with format "CNa*", protocol version "%d" and schema id "%d"',
@@ -58,7 +59,11 @@ const encoder = '\FlixTech\AvroSerializer\Protocol\encoder';
 
 function encoder(int $protocolVersion): callable
 {
-    return curryN(3, encode)($protocolVersion);
+    /** @var mixed $encoder */
+    $encoder = curryN(3, encode)($protocolVersion);
+    Assertion::isCallable($encoder);
+
+    return $encoder;
 }
 
 const decode = '\FlixTech\AvroSerializer\Protocol\decode';
@@ -73,15 +78,15 @@ function decode(string $binaryString): Either
     );
 
     /** @var array<string|int,mixed>|false $unpacked */
+    // @mago-expect lint:no-error-control-operator
     $unpacked = @\unpack(
         $packedFormat,
         $binaryString,
     );
 
-    /** @phpstan-ignore return.type */
     return false !== $unpacked
-        ? Right::of($unpacked)
-        : Left::of(
+        ? new Right($unpacked)
+        : new Left(
             new AvroDecodingException(
                 \sprintf(
                     'Could not decode message with packed format "%s"',
@@ -99,7 +104,12 @@ const validate = '\FlixTech\AvroSerializer\Protocol\validate';
  */
 function validate(int $protocolVersion, array $decoded): Maybe
 {
-    $valid = isset($decoded[PROTOCOL_ACCESSOR_VERSION], $decoded[PROTOCOL_ACCESSOR_SCHEMA_ID], $decoded[PROTOCOL_ACCESSOR_AVRO])
+    $valid =
+        isset(
+            $decoded[PROTOCOL_ACCESSOR_VERSION],
+            $decoded[PROTOCOL_ACCESSOR_SCHEMA_ID],
+            $decoded[PROTOCOL_ACCESSOR_AVRO],
+        )
         && $decoded[PROTOCOL_ACCESSOR_VERSION] === $protocolVersion
         && \is_int($decoded[PROTOCOL_ACCESSOR_SCHEMA_ID])
         && \is_string($decoded[PROTOCOL_ACCESSOR_AVRO]);
@@ -111,10 +121,11 @@ function validate(int $protocolVersion, array $decoded): Maybe
 
 const validator = '\FlixTech\AvroSerializer\Protocol\validator';
 
-/**
- * @return \Closure
- */
-function validator(int $protocolVersion)
+function validator(int $protocolVersion): Closure
 {
-    return curryN(2, validate)($protocolVersion);
+    /** @var mixed $validator */
+    $validator = curryN(2, validate)($protocolVersion);
+    Assertion::isInstanceOf($validator, Closure::class);
+
+    return $validator;
 }

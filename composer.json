@@ -30,21 +30,24 @@
     }
   ],
   "require": {
-    "php": "^8.2",
+    "php": "^8.3",
     "beberlei/assert": "^2.9.9|^3.0.0",
-    "flix-tech/confluent-schema-registry-api": "^8.2.2",
+    "flix-tech/confluent-schema-registry-api": "dev-chore/PRO-4171/mago-php-83 as 9.0.0",
     "guzzlehttp/promises": "^1.4.0|^2.0.0|^3.1.0",
-    "flix-tech/avro-php": "^5.1.0",
-    "widmogrod/php-functional": "^6.0.0|^7.0.0"
+    "flix-tech/avro-php": "^5.2.0",
+    "functional-php/fantasy-land": "^1.0.2",
+    "widmogrod/php-functional": "^7.0.1"
   },
   "require-dev": {
     "roave/security-advisories": "dev-latest",
-    "phpunit/phpunit": "^11.5.57",
-    "phpbench/phpbench": "^1.7.0",
-    "vlucas/phpdotenv": "^5.8.0",
-    "symfony/serializer": "^5.4.54|^6.4.47|^7.4.22",
+    "phpunit/phpunit": "^12.5.52",
+    "phpbench/phpbench": "^1.7.1",
+    "vlucas/phpdotenv": "^5.8.1",
+    "symfony/serializer": "^6.4.47|^7.4.28|^8.2.3",
     "doctrine/annotations": "^2.0.2",
-    "phpoption/phpoption": "^1.10.0"
+    "phpoption/phpoption": "^1.10.0",
+    "infection/infection": "^0.35.16",
+    "kubawerlos/php-cs-fixer-custom-fixers": "^3.37.6"
   },
   "autoload": {
     "psr-4": {
@@ -69,6 +72,9 @@
     }
   },
   "config": {
-    "bump-after-update": "dev"
+    "bump-after-update": "dev",
+    "allow-plugins": {
+      "infection/extension-installer": false
+    }
   }
 }

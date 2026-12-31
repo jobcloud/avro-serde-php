@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace FlixTech\AvroSerializer\Examples;
 
+use Assert\Assertion;
+use AvroSchema;
 use Dotenv\Dotenv;
 use FlixTech\AvroSerializer\Objects\DefaultRecordSerializerFactory;
 use FlixTech\AvroSerializer\Objects\Schema;
@@ -15,7 +17,9 @@ $dotEnv = Dotenv::createUnsafeMutable(paths: __DIR__ . DIRECTORY_SEPARATOR . '..
 $dotEnv->load();
 $dotEnv->required('SCHEMA_REGISTRY_HOST')->notEmpty();
 
-$recordSerializer = DefaultRecordSerializerFactory::get(getenv('SCHEMA_REGISTRY_HOST'));
+$schemaRegistryHost = getenv('SCHEMA_REGISTRY_HOST');
+Assertion::string($schemaRegistryHost);
+$recordSerializer = DefaultRecordSerializerFactory::get($schemaRegistryHost);
 
 $avroSchema = '{
   "type": "record",
@@ -39,7 +43,7 @@ $userRecord = [
 echo "User record to be serialized:\n";
 echo \var_export($userRecord, true) . "\n\n";
 
-$parsedSchema = \AvroSchema::parse($avroSchema);
+$parsedSchema = AvroSchema::parse($avroSchema);
 $serialized = $recordSerializer->encodeRecord('users-value', $parsedSchema, $userRecord);
 
 echo "Confluent Avro wire format serialized binary as hex:\n";
@@ -52,6 +56,7 @@ $readerSchema = Schema::record()
     ->field('age', Schema::int())
     ->parse();
 
+/** @var mixed $deserializedRecord */
 $deserializedRecord = $recordSerializer->decodeMessage($serialized, $readerSchema);
 
 echo "Deserialized User:\n";

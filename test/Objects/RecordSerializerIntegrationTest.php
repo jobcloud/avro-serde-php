@@ -9,18 +9,19 @@ use FlixTech\AvroSerializer\Objects\RecordSerializer;
 use FlixTech\AvroSerializer\Test\AbstractFunctionalTestCase;
 use FlixTech\SchemaRegistryApi\Exception\IncompatibleAvroSchemaException;
 use FlixTech\SchemaRegistryApi\Exception\SchemaRegistryException;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
-use PHPUnit\Framework\Attributes\Test;
 
+#[CoversClass(DefaultRecordSerializerFactory::class)]
+#[CoversClass(RecordSerializer::class)]
 #[Group('integration')]
 class RecordSerializerIntegrationTest extends AbstractFunctionalTestCase
 {
     /**
      * @throws SchemaRegistryException
      */
-    #[Test]
-    public function it_encodes_valid_records(): RecordSerializer
+    public function testItEncodesValidRecords(): RecordSerializer
     {
         $serializer = DefaultRecordSerializerFactory::get(\getenv('SCHEMA_REGISTRY_HOST'));
         $encoded = $serializer->encodeRecord('test-value', $this->avroSchema, self::TEST_RECORD);
@@ -34,9 +35,8 @@ class RecordSerializerIntegrationTest extends AbstractFunctionalTestCase
     /**
      * @throws SchemaRegistryException
      */
-    #[Test]
-    #[Depends('it_encodes_valid_records')]
-    public function it_cannot_evolve_incompatible_schema(RecordSerializer $serializer): void
+    #[Depends('testItEncodesValidRecords')]
+    public function testItCannotEvolveIncompatibleSchema(RecordSerializer $serializer): void
     {
         $this->expectException(IncompatibleAvroSchemaException::class);
         $serializer->encodeRecord('test-value', $this->invalidSchema, self::TEST_RECORD);
@@ -45,9 +45,8 @@ class RecordSerializerIntegrationTest extends AbstractFunctionalTestCase
     /**
      * @throws SchemaRegistryException
      */
-    #[Test]
-    #[Depends('it_encodes_valid_records')]
-    public function it_decodes_with_readers_schema(RecordSerializer $serializer): RecordSerializer
+    #[Depends('testItEncodesValidRecords')]
+    public function testItDecodesWithReadersSchema(RecordSerializer $serializer): RecordSerializer
     {
         $encoded = $serializer->encodeRecord('test-value', $this->avroSchema, self::TEST_RECORD);
         $decoded = $serializer->decodeMessage($encoded, $this->readersSchema);

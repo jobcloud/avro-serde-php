@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace FlixTech\AvroSerializer\Test\Objects\Schema;
 
 use FlixTech\AvroSerializer\Objects\Schema;
-use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 
+#[CoversClass(Schema::class)]
+#[CoversClass(Schema\ComplexType::class)]
+#[CoversClass(Schema\EnumType::class)]
+#[CoversClass(Schema\NamedType::class)]
 class EnumTypeTest extends TestCase
 {
-    #[Test]
-    public function it_should_serialize_enum_types(): void
+    public function testItShouldSerializeEnumTypes(): void
     {
         $serializedEnum = Schema::enum()
             ->name('Suit')
@@ -35,8 +38,7 @@ class EnumTypeTest extends TestCase
         $this->assertEquals($expectedEnum, $serializedEnum);
     }
 
-    #[Test]
-    public function it_should_parse_enum_types(): void
+    public function testItShouldParseEnumTypes(): void
     {
         $parsedSchema = Schema::enum()
             ->name('Suit')

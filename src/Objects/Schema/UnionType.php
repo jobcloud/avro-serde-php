@@ -24,8 +24,6 @@ class UnionType extends Schema
      */
     public function serialize(): array
     {
-        return \array_map(function (Schema $schema) {
-            return $schema->serialize();
-        }, $this->types);
+        return \array_map(static fn(Schema $schema) => $schema->serialize(), $this->types);
     }
 }

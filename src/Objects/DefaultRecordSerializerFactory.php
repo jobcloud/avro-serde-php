@@ -28,11 +28,13 @@ final class DefaultRecordSerializerFactory
             ['base_uri' => $schemaRegistryURL],
         );
 
+        // Arbitrary caller options are passed through, they cannot be narrowed to Guzzle's array shape
+        // @mago-expect analysis:less-specific-nested-argument-type
+        $client = new Client($guzzleClientOptions);
+
         return new RecordSerializer(
             new CachedRegistry(
-                new PromisingRegistry(
-                    new Client($guzzleClientOptions),
-                ),
+                new PromisingRegistry($client),
                 $adapter ?? new AvroObjectCacheAdapter(),
             ),
             [

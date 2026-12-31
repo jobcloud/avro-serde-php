@@ -7,7 +7,7 @@ command -v docker >/dev/null 2>&1 || { echo "docker is required to run this bina
 USER=${USER:-$( id -un )}
 GROUP=${GROUP:-$( id -gn )}
 COMPOSER_HOME=${COMPOSER_HOME:-${HOME}/.composer}
-PHP_VERSION=${PHP_VERSION:-8.2}
+PHP_VERSION=${PHP_VERSION:-8.3}
 DOCKER_OPTS=${DOCKER_OPTS:-'-it'}
 DOCKER_NETWORK=${DOCKER_NETWORK:-host}
 
@@ -19,5 +19,5 @@ exec docker run ${DOCKER_OPTS} --rm \
     -e PHP_IDE_CONFIG="serverName=avro-serializer" \
     -e COMPOSER_HOME="/tmp/composer" \
     --net=${DOCKER_NETWORK} --sig-proxy=true --pid=host \
-    --entrypoint="php" \
+    --entrypoint="${DOCKER_ENTRYPOINT:-php}" \
      php-avro-serde:${PHP_VERSION} "${@}"
